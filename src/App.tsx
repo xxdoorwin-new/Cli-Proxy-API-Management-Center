@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
+import { Navigate, Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotificationContainer } from '@/components/common/NotificationContainer';
 import { ConfirmationModal } from '@/components/common/ConfirmationModal';
@@ -41,7 +41,9 @@ const router = createHashRouter([
     element: <RootShell />,
     children: [
       ...devPreviewRoutes,
-      { path: '/login', element: <LoginPage /> },
+      { path: '/login', element: <Navigate to="/login/management" replace /> },
+      { path: '/login/management', element: <LoginPage /> },
+      { path: '/login/user', element: <LoginPage /> },
       {
         path: '/*',
         element: (

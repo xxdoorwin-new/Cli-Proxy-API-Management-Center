@@ -123,6 +123,8 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   googleUltraClientVersion: ['googleUltraClientVersion'],
   devinModelCatalog: ['devinModelCatalog'],
   routingSessionAffinitySubagents: ['routingSessionAffinitySubagents'],
+  privacyIPMasquerade: ['privacyIPMasquerade'],
+  privacyDeviceMasquerade: ['privacyDeviceMasquerade'],
   saveCooldownStatus: ['saveCooldownStatus'],
   transientErrorCooldownSeconds: ['transientErrorCooldownSeconds'],
   videoResultAuthCacheTTL: ['videoResultAuthCacheTTL'],

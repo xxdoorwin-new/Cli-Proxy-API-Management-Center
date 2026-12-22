@@ -604,6 +604,18 @@ export const authFilesApi = {
       )
     ),
 
+  /**
+   * Ordinary users can read the total upstream quota through the legacy
+   * user-session route. The regular credentials endpoint is management-only.
+   */
+  listForUser: async (lookup?: AuthFileLookup) =>
+    normalizeAuthFilesResponse(
+      await apiClient.getRoot<AuthFilesResponse>(
+        '/v0/management/auth-files',
+        lookup ? { params: { name: lookup.name, auth_index: lookup.authIndex } } : undefined
+      )
+    ),
+
   setStatus: (name: string, disabled: boolean, authIndex?: string) =>
     apiClient.patch<AuthFileStatusResponse>('/credentials/status', {
       name,

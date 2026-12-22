@@ -13,10 +13,17 @@ export function ProtectedRoute({ children }: { children: ReactElement }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   if (!isAuthenticated) {
+    // Preserve the ordinary-user entry point when a user session expires or
+    // is cleared while the user shell is still mounted. Redirecting through
+    // the generic `/login` route would always land on management login.
+    const isUserRoute =
+      location.pathname === '/user-dashboard' ||
+      location.pathname === '/traffic-statistics';
+    const loginPath = isUserRoute ? '/login/user' : '/login/management';
     const state: LoginRedirectState = {
       from: { pathname: location.pathname, search: location.search },
     };
-    return <Navigate to="/login" replace state={state} />;
+    return <Navigate to={loginPath} replace state={state} />;
   }
 
   return children;

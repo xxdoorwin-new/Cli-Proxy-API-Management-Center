@@ -1,5 +1,5 @@
 /**
- * i18next 国际化配置
+ * i18next internationalization configuration.
  */
 
 import i18n from 'i18next';
@@ -26,10 +26,14 @@ i18n.use(initReactI18next).init({
   lng: getInitialLanguage(),
   fallbackLng: 'zh-CN',
   interpolation: {
-    escapeValue: false, // React 已经转义
+    escapeValue: false,
   },
   react: {
     useSuspense: false,
+  },
+  parseMissingKeyHandler: (key) => {
+    const leaf = key.split('.').pop() || key;
+    return leaf.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ');
   },
 });
 

@@ -11,7 +11,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type SyntheticEvent,
 } from 'react';
-import { NavLink, useLocation, type Location } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { PageTransition } from '@/components/common/PageTransition';
@@ -22,6 +22,7 @@ import {
 } from '@/features/plugins/providerLogos';
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
+import { userSessionApi } from '@/services/api/userManagement';
 import {
   IconSidebarAuthFiles,
   IconSidebarConfig,
@@ -319,11 +320,45 @@ export function MainLayout() {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const logout = useAuthStore((state) => state.logout);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
+  const authMode = useAuthStore((state) => state.authMode);
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
+  const currentUser = useAuthStore((state) => state.user);
+  const userCanViewQuota = useAuthStore((state) => state.userCanViewQuota);
+
+  const handleLogout = useCallback(async () => {
+    // A user session carries the principal even if authMode was lost during a
+    // state restore. Management sessions do not populate currentUser.
+    // Keep the user entry point when the in-memory principal was lost during a
+    // state restore. These routes are only exposed in the ordinary-user shell.
+    const hashPath = typeof window !== 'undefined' ? window.location.hash.split('?')[0] : '';
+    const isUserRoute =
+      location.pathname === '/user-dashboard' ||
+      location.pathname === '/traffic-statistics' ||
+      hashPath.endsWith('/user-dashboard') ||
+      hashPath.endsWith('/traffic-statistics');
+    const isUserSession = authMode === 'user' || Boolean(currentUser) || isUserRoute;
+    const loginPath = isUserSession ? '/login/user' : '/login/management';
+    if (isUserSession) {
+      try {
+        await userSessionApi.logout();
+      } catch {
+        // Clear the local session even when the server cannot be reached.
+      }
+    }
+    logout();
+    // Use the hash directly as a final guard so the split login entry point is
+    // preserved even when the router is still processing the session reset.
+    if (typeof window !== 'undefined') {
+      window.location.hash = loginPath;
+    } else {
+      navigate(loginPath, { replace: true });
+    }
+  }, [authMode, currentUser, logout, navigate]);
 
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
   const clearCache = useConfigStore((state) => state.clearCache);
@@ -499,10 +534,11 @@ export function MainLayout() {
   );
 
   useEffect(() => {
+    if (authMode !== 'management') return;
     fetchConfig().catch(() => {
       // Ignore the initial failure; the login flow shows the user-facing prompt.
     });
-  }, [fetchConfig]);
+  }, [authMode, fetchConfig]);
 
   const loadPluginResources = useCallback(async () => {
     const requestID = ++pluginRequestRef.current;
@@ -526,7 +562,7 @@ export function MainLayout() {
 
   const loadAuthFilesCount = useCallback(async () => {
     const requestID = ++authFilesCountRequestRef.current;
-    if (connectionStatus !== 'connected') {
+    if (authMode !== 'management' || connectionStatus !== 'connected') {
       setAuthFilesCount(null);
       return;
     }
@@ -539,7 +575,7 @@ export function MainLayout() {
       if (requestID !== authFilesCountRequestRef.current) return;
       setAuthFilesCount(null);
     }
-  }, [connectionStatus]);
+  }, [authMode, connectionStatus]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -619,7 +655,40 @@ export function MainLayout() {
     icon: sidebarIcons.quickStart,
   };
 
-  const navGroups: SidebarNavGroup[] = [
+  const userOnly = authMode === 'user' && currentUser?.role !== 'admin';
+
+  const navGroups: SidebarNavGroup[] = userOnly
+    ? [
+        {
+          id: 'operate',
+          labelKey: 'nav_groups.operate',
+          items: [
+            {
+              path: '/user-dashboard',
+              labelKey: 'nav.dashboard',
+              metaKey: 'nav_meta.dashboard',
+              icon: sidebarIcons.dashboard,
+            },
+            ...(userCanViewQuota !== false
+              ? [
+                  {
+                    path: '/quota',
+                    labelKey: 'nav.quota_management',
+                    metaKey: 'nav_meta.quota_management',
+                    icon: sidebarIcons.quota,
+                  },
+                  {
+                    path: '/traffic-statistics',
+                    labelKey: 'trafficStatistics.title',
+                    metaKey: 'trafficStatistics.description',
+                    icon: sidebarIcons.quota,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ]
+    : [
     {
       id: 'operate',
       labelKey: 'nav_groups.operate',
@@ -713,6 +782,18 @@ export function MainLayout() {
           metaKey: 'nav_meta.system_info',
           icon: sidebarIcons.system,
         },
+        {
+          path: '/user-management',
+          labelKey: 'userManagement.title',
+          metaKey: 'userManagement.description',
+          icon: sidebarIcons.system,
+        },
+        {
+          path: '/traffic-statistics',
+          labelKey: 'trafficStatistics.title',
+          metaKey: 'trafficStatistics.description',
+          icon: sidebarIcons.quota,
+        },
       ],
     },
     ...(pluginPageNavItems.length > 0
@@ -724,7 +805,7 @@ export function MainLayout() {
           },
         ]
       : []),
-  ];
+      ];
   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
   const navOrder = navItems.map((item) => item.path);
   const navOrderRef = useRef(navOrder);
@@ -772,6 +853,7 @@ export function MainLayout() {
 
   const handleRefreshAll = async () => {
     clearCache();
+    if (authMode !== 'management') return;
     const results = await Promise.allSettled([
       fetchConfig(true),
       loadPluginResources(),
@@ -1161,7 +1243,7 @@ export function MainLayout() {
               </div>
             )}
           </div>
-          <Button variant="ghost" size="sm" onClick={logout} title={t('header.logout')}>
+          <Button variant="ghost" size="sm" onClick={() => void handleLogout()} title={t('header.logout')}>
             {headerIcons.logout}
           </Button>
         </div>

@@ -16,10 +16,12 @@ import type { ApiError } from '@/types';
 import { LegacyBackendError } from '@/services/api/legacyBackendProbe';
 import { DotMatrixHero } from './login/DotMatrixHero';
 import { LoginForm } from './login/LoginForm';
+import { UserAccessForm } from './login/UserAccessForm';
 import { resolveLoginRedirect } from '@/router/loginRedirect';
 import styles from './LoginPage.module.scss';
 
 export type LoginPhase = 'idle' | 'connecting' | 'success' | 'exiting';
+type AccessMode = 'management' | 'user' | 'register';
 
 /** 左上角品牌名：产品全称，所有语言下保持英文，不走 i18n */
 export const LOGIN_BRAND_NAME = 'CLI Proxy API Management Center';
@@ -102,6 +104,8 @@ export function LoginPage() {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const login = useAuthStore((state) => state.login);
+  const loginUser = useAuthStore((state) => state.loginUser);
+  const registerUser = useAuthStore((state) => state.registerUser);
   const restoreSession = useAuthStore((state) => state.restoreSession);
 
   const detectedBase = useMemo(() => detectApiBaseFromLocation(), []);
@@ -123,6 +127,8 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
+  const routedUserLogin = location.pathname.endsWith('/login/user');
+  const [accessMode, setAccessMode] = useState<AccessMode>(routedUserLogin ? 'user' : 'management');
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -238,6 +244,28 @@ export function LoginPage() {
     t,
   ]);
 
+  const handleUserSubmit = useCallback(async (payload: { identity: string; password: string; username?: string; email?: string }) => {
+    if (phase !== 'idle') return;
+    setPhase('connecting');
+    setError('');
+    const baseToUse = apiBase ? normalizeApiBase(apiBase) : detectedBase;
+    try {
+      if (accessMode === 'register') {
+        await registerUser({ apiBase: baseToUse, username: payload.username || '', email: payload.email || '', password: payload.password });
+        setPhase('idle');
+        setAccessMode('user');
+        setError(t('login.registration_success'));
+      } else {
+        await loginUser({ apiBase: baseToUse, identity: payload.identity, password: payload.password });
+        setPhase('success');
+        leaveTo('/user-dashboard', getLoginTransitionTimings(prefersReducedMotion()).successHold);
+      }
+    } catch (err) {
+      setPhase('idle');
+      setError(getLocalizedErrorMessage(err, t));
+    }
+  }, [accessMode, apiBase, detectedBase, leaveTo, loginUser, phase, registerUser, t]);
+
   if (isAuthenticated && !autoLoading && !autoLoginSuccess && phase === 'idle') {
     return <Navigate to={redirectTarget} replace />;
   }
@@ -289,7 +317,25 @@ export function LoginPage() {
           ) : (
             <div className={styles.column}>
               <h1 className={styles.title}>{t('splash.subtitle')}</h1>
-              <LoginForm
+              {!routedUserLogin && accessMode === 'management' ? null : <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                {((routedUserLogin ? ['user', 'register'] : accessMode === 'management' ? ['management', 'user'] : ['user', 'register']) as AccessMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setAccessMode(mode);
+                      setError('');
+                      if (mode === 'management' && useAuthStore.getState().authMode === 'user') {
+                        setManagementKey('');
+                        setRememberPassword(false);
+                      }
+                    }}
+                  >
+                    {mode === 'management' ? t('login.management_login') : mode === 'user' ? t('login.user_login') : t('login.user_register')}
+                  </button>
+                ))}
+              </div>}
+              {!routedUserLogin && accessMode === 'management' ? <LoginForm
                 apiBase={apiBase}
                 detectedBase={detectedBase}
                 editingBase={showCustomBase}
@@ -305,7 +351,7 @@ export function LoginPage() {
                 onShowKeyChange={setShowKey}
                 onRememberPasswordChange={setRememberPassword}
                 onSubmit={handleSubmit}
-              />
+              /> : <UserAccessForm registration={accessMode === 'register'} loading={loading} error={error} onSubmit={handleUserSubmit} />}
             </div>
           )}
         </main>

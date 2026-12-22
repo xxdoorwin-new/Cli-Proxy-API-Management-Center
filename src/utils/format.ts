@@ -66,6 +66,10 @@ export function formatCompactNumber(value: number): string {
   return `${sign}${rendered}${COMPACT_SUFFIXES[tier]}`;
 }
 
+export function formatTokenCount(value: number): string {
+  return Number.isFinite(value) ? Math.round(value).toLocaleString() : '0';
+}
+
 /**
  * 格式化百分比，去掉无意义的 ".0" 尾巴
  */

@@ -10,6 +10,28 @@ export interface LoginCredentials {
   rememberPassword?: boolean;
 }
 
+export interface UserRegistrationRequest {
+  username: string;
+  email: string;
+  password: string;
+  display_name?: string;
+}
+
+export interface UserPrincipal {
+  id: string;
+  username: string;
+  email: string;
+  display_name?: string;
+  status: string;
+  role: string;
+}
+
+export interface UserSession {
+  token?: string;
+  expires_at?: string;
+  user: UserPrincipal;
+}
+
 // 认证状态
 export interface AuthState {
   isAuthenticated: boolean;
@@ -19,6 +41,9 @@ export interface AuthState {
   serverVersion: string | null;
   serverBuildDate: string | null;
   supportsPlugin: boolean;
+  user?: UserPrincipal;
+  authMode?: 'management' | 'user';
+  userCanViewQuota: boolean | null;
 }
 
 // 连接状态

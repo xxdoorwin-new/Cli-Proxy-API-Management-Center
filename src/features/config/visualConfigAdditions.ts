@@ -47,6 +47,16 @@ export const ADDITION_FIELDS = [
     kind: 'boolean',
   },
   {
+    key: 'privacyIPMasquerade',
+    path: 'privacy.ip-masquerade'.split('.'),
+    kind: 'boolean',
+  },
+  {
+    key: 'privacyDeviceMasquerade',
+    path: 'privacy.device-masquerade'.split('.'),
+    kind: 'boolean',
+  },
+  {
     key: 'saveCooldownStatus',
     path: 'routing.cooldown.save-cooldown-status'.split('.'),
     kind: 'boolean',

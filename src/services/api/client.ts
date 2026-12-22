@@ -20,6 +20,7 @@ import { parseApiErrorResponse } from './apiError';
 class ApiClient {
   private instance: AxiosInstance;
   private apiBase: string = '';
+  private apiRoot: string = '';
   private managementKey: string = '';
   private connectionRevision = 0;
 
@@ -45,6 +46,7 @@ class ApiClient {
       this.connectionRevision += 1;
     }
     this.apiBase = apiBase;
+    this.apiRoot = config.apiBase.replace(/\/+$/i, '');
     this.managementKey = config.managementKey;
 
     if (config.timeout) {
@@ -64,6 +66,7 @@ class ApiClient {
     const revision = this.connectionRevision;
     const client = new ApiClient(() => this.connectionRevision === revision && isCurrent());
     client.apiBase = this.apiBase;
+    client.apiRoot = this.apiRoot;
     client.managementKey = this.managementKey;
     client.instance.defaults.timeout = this.instance.defaults.timeout;
     return client;
@@ -135,7 +138,11 @@ class ApiClient {
       (config) => {
         this.requestRevisions.set(config, this.connectionRevision);
         // Set baseURL
-        config.baseURL = this.apiBase;
+        // User and legacy management routes live under the server root (/v0/*).
+        // The upstream management panel routes use /v8/management. Select the
+        // correct base automatically so both route families remain available.
+        config.baseURL = config.baseURL ||
+          (/^\/v0\/(?:user|management)(?:\/|$)/.test(config.url || '') ? this.apiRoot : this.apiBase);
 
         // Add authorization header
         if (this.managementKey) {
@@ -239,6 +246,16 @@ class ApiClient {
    */
   async post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     const response = await this.instance.post<T>(url, data, config);
+    return response.data;
+  }
+
+  async postRoot<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.instance.post<T>(url, data, { ...config, baseURL: this.apiRoot });
+    return response.data;
+  }
+
+  async getRoot<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await this.instance.get<T>(url, { ...config, baseURL: this.apiRoot });
     return response.data;
   }
 

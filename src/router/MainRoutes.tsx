@@ -14,7 +14,21 @@ import { PLUGINS_STORE_PATH } from '@/features/plugins/pluginsView';
 import { ConfigPage } from '@/features/config/ConfigPage';
 import { LogsPage } from '@/features/logs/LogsPage';
 import { SystemPage } from '@/pages/SystemPage';
+import { UserManagementPage } from '@/pages/UserManagementPage';
+import { TrafficStatisticsPage } from '@/pages/TrafficStatisticsPage';
+import { UserDashboardPage } from '@/pages/UserDashboardPage';
 import { useAuthStore } from '@/stores';
+
+const createUserRoutes = () => [
+  { path: '/', element: <UserDashboardPage /> },
+  { path: '/dashboard', element: <UserDashboardPage /> },
+  { path: '/user-dashboard', element: <UserDashboardPage /> },
+  // Ordinary users view the provider-level total quota page. The page itself
+  // keeps quota actions read-only for user sessions.
+  { path: '/quota', element: <QuotaPage /> },
+  { path: '/traffic-statistics', element: <TrafficStatisticsPage /> },
+  { path: '*', element: <Navigate to="/user-dashboard" replace /> },
+];
 
 const createMainRoutes = (supportsPlugin: boolean) => [
   { path: '/', element: <DashboardPage /> },
@@ -47,11 +61,20 @@ const createMainRoutes = (supportsPlugin: boolean) => [
   { path: '/config', element: <ConfigPage /> },
   { path: '/logs', element: <LogsPage /> },
   { path: '/system', element: <SystemPage /> },
+  { path: '/user-management', element: <UserManagementPage /> },
+  { path: '/traffic-statistics', element: <TrafficStatisticsPage /> },
+  { path: '/user-dashboard', element: <UserDashboardPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ];
 
 export const MainRoutes = memo(function MainRoutes({ location }: { location?: Location }) {
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
-  const routes = useMemo(() => createMainRoutes(supportsPlugin), [supportsPlugin]);
+  const authMode = useAuthStore((state) => state.authMode);
+  const currentUser = useAuthStore((state) => state.user);
+  const userOnly = authMode === 'user' && currentUser?.role !== 'admin';
+  const routes = useMemo(
+    () => (userOnly ? createUserRoutes() : createMainRoutes(supportsPlugin)),
+    [supportsPlugin, userOnly]
+  );
   return useRoutes(routes, location);
 });

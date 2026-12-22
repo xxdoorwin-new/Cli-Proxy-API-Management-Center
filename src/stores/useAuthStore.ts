@@ -17,6 +17,7 @@ import { useConfigStore } from './useConfigStore';
 import { useModelsStore } from './useModelsStore';
 import { useQuotaStore } from './useQuotaStore';
 import { detectApiBaseFromLocation, normalizeApiBase } from '@/utils/connection';
+import { userSessionApi } from '@/services/api/userManagement';
 
 const authStorage = new ObfuscatedStorageService(() => optionalLocalStorage);
 
@@ -32,6 +33,9 @@ interface AuthStoreState extends AuthState {
   hasRestorableSession: () => boolean;
   updateServerVersion: (version: string | null, buildDate?: string | null) => void;
   updateServerPluginSupport: (supportsPlugin: boolean) => void;
+  setUserCanViewQuota: (can: boolean) => void;
+  loginUser: (credentials: { apiBase: string; identity: string; password: string; rememberPassword?: boolean }) => Promise<void>;
+  registerUser: (credentials: { apiBase: string; username: string; email: string; password: string; rememberPassword?: boolean }) => Promise<void>;
 }
 
 let restoreSessionPromise: Promise<boolean> | null = null;
@@ -57,6 +61,9 @@ export const useAuthStore = create<AuthStoreState>()(
       serverVersion: null,
       serverBuildDate: null,
       supportsPlugin: false,
+      user: undefined,
+      authMode: undefined,
+      userCanViewQuota: null,
       connectionStatus: 'disconnected',
 
       // 恢复会话并自动登录
@@ -159,6 +166,9 @@ export const useAuthStore = create<AuthStoreState>()(
             managementKey,
             rememberPassword,
             connectionStatus: 'connected',
+            authMode: 'management',
+            user: undefined,
+            userCanViewQuota: null,
           });
           if (rememberPassword) {
             optionalLocalStorage.setItem('isLoggedIn', 'true');
@@ -170,6 +180,23 @@ export const useAuthStore = create<AuthStoreState>()(
           if (isCurrentAttempt()) set({ connectionStatus: 'error' });
           throw error;
         }
+      },
+
+      loginUser: async ({ apiBase: rawBase, identity, password, rememberPassword = false }) => {
+        const apiBase = normalizeApiBase(rawBase);
+        apiClient.setConfig({ apiBase, managementKey: '' }, { newSession: true });
+        const response = await userSessionApi.login(identity.trim(), password);
+        const token = response.session.token || '';
+        if (!token) throw new Error('登录响应缺少会话令牌');
+        apiClient.setConfig({ apiBase, managementKey: token }, { newSession: true });
+        set({ isAuthenticated: true, apiBase, managementKey: token, rememberPassword, user: response.session.user, authMode: 'user', userCanViewQuota: null, connectionStatus: 'connected' });
+        if (rememberPassword) optionalLocalStorage.setItem('isLoggedIn', 'true');
+      },
+
+      registerUser: async ({ apiBase: rawBase, username, email, password }) => {
+        const apiBase = normalizeApiBase(rawBase);
+        apiClient.setConfig({ apiBase, managementKey: '' }, { newSession: true });
+        await userSessionApi.register({ username, email, password });
       },
 
       // 登出
@@ -188,6 +215,9 @@ export const useAuthStore = create<AuthStoreState>()(
           serverVersion: null,
           serverBuildDate: null,
           supportsPlugin: false,
+          user: undefined,
+          authMode: undefined,
+          userCanViewQuota: null,
           connectionStatus: 'disconnected',
         });
         optionalLocalStorage.removeItem('isLoggedIn');
@@ -236,6 +266,8 @@ export const useAuthStore = create<AuthStoreState>()(
       updateServerPluginSupport: (supportsPlugin) => {
         set({ supportsPlugin });
       },
+
+      setUserCanViewQuota: (can) => set({ userCanViewQuota: can }),
     }),
     {
       name: STORAGE_KEY_AUTH,

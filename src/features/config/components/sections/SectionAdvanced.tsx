@@ -95,6 +95,25 @@ export function SectionAdvanced({
         />
       </SettingList>
 
+      <SettingList title="客户端伪装" description="控制转发请求是否隐藏客户端 IP 和设备特征">
+        <ToggleSetting
+          fieldId="privacyIPMasquerade"
+          label="IP 地址伪装"
+          description="为上游请求使用伪装后的客户端 IP"
+          checked={values.privacyIPMasquerade}
+          disabled={disabled}
+          onChange={(privacyIPMasquerade) => onChange({ privacyIPMasquerade })}
+        />
+        <ToggleSetting
+          fieldId="privacyDeviceMasquerade"
+          label="设备信息伪装"
+          description="为上游请求使用伪装后的设备和客户端信息"
+          checked={values.privacyDeviceMasquerade}
+          disabled={disabled}
+          onChange={(privacyDeviceMasquerade) => onChange({ privacyDeviceMasquerade })}
+        />
+      </SettingList>
+
       <SectionOAuthBehavior
         values={values}
         validationErrors={validationErrors}

@@ -235,6 +235,8 @@ export type VisualConfigValues = {
   routingStrategy: RoutingStrategy;
   routingSessionAffinity: boolean;
   routingSessionAffinityTTL: string;
+  privacyIPMasquerade: boolean;
+  privacyDeviceMasquerade: boolean;
   wsAuth: boolean;
   antigravitySensitiveWordsReplace: Record<string, string>;
   devinSensitiveWordsReplace: Record<string, string>;
@@ -353,6 +355,8 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   routingStrategy: 'round-robin',
   routingSessionAffinity: false,
   routingSessionAffinityTTL: '',
+  privacyIPMasquerade: false,
+  privacyDeviceMasquerade: false,
   wsAuth: true,
   antigravitySensitiveWordsReplace: {},
   devinSensitiveWordsReplace: {},

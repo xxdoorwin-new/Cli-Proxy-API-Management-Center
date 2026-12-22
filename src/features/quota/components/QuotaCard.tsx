@@ -37,6 +37,7 @@ export type QuotaCardProps = {
   quota?: QuotaCardState;
   resolvedTheme: ResolvedTheme;
   canRefresh: boolean;
+  allowReset?: boolean;
   resetting: boolean;
   /** Initial cascade delay; null disables entrance motion for later mounts. */
   entranceDelayMs?: number | null;
@@ -58,6 +59,7 @@ export function QuotaCard(props: QuotaCardProps) {
     quota,
     resolvedTheme,
     canRefresh,
+    allowReset = true,
     resetting,
     entranceDelayMs,
     glance,
@@ -130,6 +132,7 @@ export function QuotaCard(props: QuotaCardProps) {
     />
   ) : undefined;
   const showReset =
+    allowReset &&
     status === 'success' &&
     Boolean(adapter.resetQuota) &&
     quota !== undefined &&
@@ -226,7 +229,7 @@ export function QuotaCard(props: QuotaCardProps) {
 
       {status !== 'idle' && !glance && (
         <footer className={styles.actionRow}>
-          {entry.type === 'claude' && (
+          {allowReset && entry.type === 'claude' && (
             <button
               type="button"
               className={styles.actionPill}

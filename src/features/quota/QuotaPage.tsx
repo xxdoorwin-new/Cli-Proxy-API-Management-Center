@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { authFilesApi } from '@/services/api';
 import { Button } from '@/components/ui/Button';
 import { CardLayoutSwitch } from '@/components/ui/CardLayoutSwitch';
@@ -74,7 +75,11 @@ const displayNameFor = (name: string) => name;
 
 export function QuotaPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
+  const authMode = useAuthStore((state) => state.authMode);
+  const currentUser = useAuthStore((state) => state.user);
+  const setUserCanViewQuota = useAuthStore((state) => state.setUserCanViewQuota);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
   const [files, setFiles] = useState<AuthFileItem[]>([]);
@@ -94,6 +99,7 @@ export function QuotaPage() {
   const revealRef = useRevealGroup<HTMLDivElement>();
 
   const disableControls = connectionStatus !== 'connected';
+  const userOnly = authMode === 'user' && currentUser?.role !== 'admin';
 
   /* ---------- 文件列表 ---------- */
 
@@ -114,18 +120,25 @@ export function QuotaPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await authFilesApi.list();
+      const data = userOnly ? await authFilesApi.listForUser() : await authFilesApi.list();
       if (!isCurrent()) return;
       setFiles(data?.files || []);
+      if (userOnly) setUserCanViewQuota(true);
       setFilesGeneration(sessionGeneration);
     } catch (err: unknown) {
       if (!isCurrent()) return;
+      const status = (err as { status?: number }).status;
+      if (userOnly && status === 403) {
+        setUserCanViewQuota(false);
+        navigate('/user-dashboard', { replace: true });
+        return;
+      }
       const message = err instanceof Error ? err.message : t('notification.refresh_failed');
       setError(message);
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [connectionStatus, sessionGeneration, t]);
+  }, [connectionStatus, sessionGeneration, t, userOnly, setUserCanViewQuota, navigate]);
 
   useHeaderRefresh(loadFiles);
 
@@ -371,6 +384,7 @@ export function QuotaPage() {
         quota={getQuota(entry)}
         resolvedTheme={resolvedTheme}
         canRefresh={canUseActions && !entry.file.disabled}
+        allowReset={!userOnly}
         resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
         entranceDelayMs={cardEntranceDelay(index)}
         creditOverageSharedCount={
