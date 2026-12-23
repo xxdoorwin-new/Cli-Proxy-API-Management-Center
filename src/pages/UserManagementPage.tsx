@@ -13,7 +13,7 @@ import {
   type UsageLedgerRow,
   type UserAPIKey,
 } from '@/services/api';
-import { useNotificationStore } from '@/stores';
+import { useAuthStore, useNotificationStore } from '@/stores';
 import type { ApiError, UserPrincipal } from '@/types';
 import { formatTokenCount } from '@/utils/format';
 import { PaginationControls } from '@/components/common/PaginationControls';
@@ -45,7 +45,7 @@ function configuredKeyOwner(key: ConfiguredAPIKey): string {
 
 export function UserManagementPage() {
   const { t } = useTranslation();
-  const authMode = 'management';
+  const authMode = useAuthStore((state) => state.authMode);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const showNotification = useNotificationStore((state) => state.showNotification);
   const [userManagementEnabled, setUserManagementEnabled] = useState(false);

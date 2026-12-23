@@ -127,8 +127,19 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
-  const routedUserLogin = location.pathname.endsWith('/login/user');
+  // The app is served from management.html and uses a hash router. In that
+  // mode the route lives in location.hash rather than location.pathname.
+  const routedUserLogin =
+    location.pathname.endsWith('/login/user') ||
+    window.location.hash.includes('/login/user');
   const [accessMode, setAccessMode] = useState<AccessMode>(routedUserLogin ? 'user' : 'management');
+
+  useEffect(() => {
+    setAccessMode(routedUserLogin ? 'user' : 'management');
+    // This synchronizes only when the route changes. The registration tab is
+    // intentionally kept as local state while staying on /login/user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routedUserLogin, location.pathname]);
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -258,7 +269,8 @@ export function LoginPage() {
       } else {
         await loginUser({ apiBase: baseToUse, identity: payload.identity, password: payload.password });
         setPhase('success');
-        leaveTo('/user-dashboard', getLoginTransitionTimings(prefersReducedMotion()).successHold);
+        const destination = useAuthStore.getState().user?.role === 'admin' ? '/dashboard' : '/user-dashboard';
+        leaveTo(destination, getLoginTransitionTimings(prefersReducedMotion()).successHold);
       }
     } catch (err) {
       setPhase('idle');
@@ -317,7 +329,7 @@ export function LoginPage() {
           ) : (
             <div className={styles.column}>
               <h1 className={styles.title}>{t('splash.subtitle')}</h1>
-              {!routedUserLogin && accessMode === 'management' ? null : <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
                 {((routedUserLogin ? ['user', 'register'] : accessMode === 'management' ? ['management', 'user'] : ['user', 'register']) as AccessMode[]).map((mode) => (
                   <button
                     key={mode}
@@ -325,6 +337,8 @@ export function LoginPage() {
                     onClick={() => {
                       setAccessMode(mode);
                       setError('');
+                      if (mode === 'user') navigate('/login/user', { replace: true });
+                      if (mode === 'management') navigate('/login/management', { replace: true });
                       if (mode === 'management' && useAuthStore.getState().authMode === 'user') {
                         setManagementKey('');
                         setRememberPassword(false);
@@ -334,7 +348,7 @@ export function LoginPage() {
                     {mode === 'management' ? t('login.management_login') : mode === 'user' ? t('login.user_login') : t('login.user_register')}
                   </button>
                 ))}
-              </div>}
+              </div>
               {!routedUserLogin && accessMode === 'management' ? <LoginForm
                 apiBase={apiBase}
                 detectedBase={detectedBase}

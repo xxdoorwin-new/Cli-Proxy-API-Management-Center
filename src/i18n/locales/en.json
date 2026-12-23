@@ -130,7 +130,8 @@
     "plugins": "Plugins",
     "config_management": "Config Panel",
     "logs": "Logs Viewer",
-    "system_info": "System Information"
+    "system_info": "System Information",
+    "extended_config": "Extended config"
   },
   "nav_groups": {
     "operate": "Operate",
@@ -150,7 +151,8 @@
     "plugins": "Install, update & configure",
     "logs": "Request tracing",
     "config_management": "Gateway configuration",
-    "system_info": "Runtime & diagnostics"
+    "system_info": "Runtime & diagnostics",
+    "extended_config": "Extended configuration"
   },
   "dashboard": {
     "hero_verdict_good": "All systems steady",
@@ -2867,5 +2869,58 @@
       "assigned_to_other_user": "Assigned to another user",
       "available": "Available"
     }
+  },
+  "extended_config": {
+    "title": "Extended configuration",
+    "description": "Edit settings that are not available in the main configuration panel. Existing keys and comments are preserved.",
+    "loading": "Loading configuration…",
+    "load_failed": "Unable to load configuration: {{message}}",
+    "save_success": "Extended configuration saved",
+    "save_failed": "Unable to save configuration: {{message}}",
+    "invalid_number": "Enter a non-negative whole number.",
+    "invalid_duration": "Enter a duration such as 1h, 24h, or 7d.",
+    "unsaved": "Unsaved changes",
+    "saving": "Saving…",
+    "registration_enabled": "Allow user registration",
+    "registration_enabled_hint": "Controls whether new ordinary users can create accounts. Disabling it does not remove existing users.",
+    "session_ttl": "User session lifetime",
+    "session_ttl_hint": "How long a successful ordinary-user login remains valid before another login is required.",
+    "missing_usage_credits": "Fallback usage credits",
+    "missing_usage_credits_hint": "Credits charged when usage data or model pricing is unavailable. Higher values charge more for unmetered requests.",
+    "response_compression": "Compress responses",
+    "response_compression_hint": "Negotiates gzip or zstd responses for clients that advertise support. This can reduce bandwidth and adds CPU work.",
+    "response_compression_min": "Compression minimum bytes",
+    "response_compression_min_hint": "Non-streaming responses smaller than this remain uncompressed.",
+    "shutdown_timeout": "Graceful shutdown seconds",
+    "shutdown_timeout_hint": "Seconds allowed for in-flight HTTP requests to finish during shutdown. Zero closes immediately.",
+    "codex_web_search": "Cache Codex web search results",
+    "codex_web_search_hint": "Keeps web-search results available across related Codex turns. It uses memory and may retain result metadata for the selected lifetime.",
+    "codex_web_search_ttl": "Web search cache lifetime",
+    "codex_web_search_ttl_hint": "How long each cached Codex web-search result is retained.",
+    "codex_web_search_limit": "Web search cache entries",
+    "codex_web_search_limit_hint": "Maximum cached web-search result entries per session.",
+    "codex_compression": "Compress Codex requests",
+    "codex_compression_hint": "Uses zstd for eligible ChatGPT Codex OAuth request bodies. Unsupported credentials are left unchanged.",
+    "codex_compression_min": "Codex compression minimum bytes",
+    "codex_compression_min_hint": "Codex request bodies smaller than this remain uncompressed.",
+    "codex_websocket": "Compress Codex WebSockets",
+    "codex_websocket_hint": "Enables permessage-deflate when both sides negotiate it. This can reduce WebSocket bandwidth.",
+    "claude_compression": "Compress Claude requests",
+    "claude_compression_hint": "Uses gzip for eligible Anthropic request bodies. Custom gateways and unsupported clients remain unchanged.",
+    "claude_compression_min": "Claude compression minimum bytes",
+    "claude_compression_min_hint": "Claude request bodies smaller than this remain uncompressed.",
+    "claude_tool_search": "Enable Claude tool search",
+    "claude_tool_search_hint": "Enables native tool-search translation for supported Claude credentials and models. Client behavior and available tools may change.",
+    "sections": {
+      "user": "User access and billing",
+      "user_description": "Settings for registration, login sessions, and fallback usage charging.",
+      "server": "HTTP server behavior",
+      "server_description": "Optional response and shutdown behavior that is not exposed in the main panel.",
+      "codex": "Codex compatibility",
+      "codex_description": "Caching, compression, and WebSocket behavior for Codex upstreams.",
+      "claude": "Claude compatibility",
+      "claude_description": "Compression and tool-search behavior for Claude upstreams."
+    },
+    "conflict": "The configuration changed on the server. Reload and try again."
   }
 }

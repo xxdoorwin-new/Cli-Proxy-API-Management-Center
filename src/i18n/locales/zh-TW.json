@@ -130,7 +130,8 @@
     "plugins": "插件",
     "config_management": "設定面板",
     "logs": "記錄",
-    "system_info": "系統資訊"
+    "system_info": "系統資訊",
+    "extended_config": "擴充設定"
   },
   "nav_groups": {
     "operate": "運行",
@@ -150,7 +151,8 @@
     "plugins": "安裝、更新與設定",
     "logs": "請求追蹤與排查",
     "config_management": "閘道基礎設定",
-    "system_info": "運行與診斷資訊"
+    "system_info": "運行與診斷資訊",
+    "extended_config": "擴充設定"
   },
   "dashboard": {
     "hero_verdict_good": "運行平穩",
@@ -2858,5 +2860,58 @@
       "assigned_to_other_user": "已分配给其他用户",
       "available": "可用"
     }
+  },
+  "extended_config": {
+    "title": "擴充設定",
+    "description": "編輯主要設定面板尚未提供控制項的設定。儲存時會保留其他設定與註解。",
+    "loading": "正在讀取設定…",
+    "load_failed": "讀取設定失敗：{{message}}",
+    "save_success": "擴充設定已儲存",
+    "save_failed": "儲存設定失敗：{{message}}",
+    "invalid_number": "請輸入不小於零的整數。",
+    "invalid_duration": "請輸入 1h、24h 或 7d 等時長。",
+    "unsaved": "有尚未儲存的變更",
+    "saving": "儲存中…",
+    "registration_enabled": "開放使用者註冊",
+    "registration_enabled_hint": "控制一般使用者能否建立帳戶。關閉後不會刪除既有使用者。",
+    "session_ttl": "使用者工作階段有效期",
+    "session_ttl_hint": "一般使用者登入成功後，在再次登入前保持有效的時間。",
+    "missing_usage_credits": "缺少用量時的扣費額度",
+    "missing_usage_credits_hint": "缺少用量或模型定價時使用的扣費額度。數值越高，無法計量的請求扣費越多。",
+    "response_compression": "壓縮回應",
+    "response_compression_hint": "用戶端支援時協商 gzip 或 zstd 回應，可節省頻寬但增加 CPU 使用。",
+    "response_compression_min": "壓縮最小位元組數",
+    "response_compression_min_hint": "小於此大小的非串流回應不壓縮。",
+    "shutdown_timeout": "優雅停止秒數",
+    "shutdown_timeout_hint": "停止時等待處理中 HTTP 請求完成的秒數。零表示立即關閉。",
+    "codex_web_search": "快取 Codex 網頁搜尋結果",
+    "codex_web_search_hint": "讓相關 Codex 對話繼續使用網頁搜尋結果，會使用記憶體並保留結果中繼資料。",
+    "codex_web_search_ttl": "網頁搜尋快取有效期",
+    "codex_web_search_ttl_hint": "每筆 Codex 網頁搜尋結果的保留時間。",
+    "codex_web_search_limit": "網頁搜尋快取筆數",
+    "codex_web_search_limit_hint": "每個工作階段最多保留的網頁搜尋結果筆數。",
+    "codex_compression": "壓縮 Codex 請求",
+    "codex_compression_hint": "對符合條件的 ChatGPT Codex OAuth 請求內容使用 zstd。其他憑據不受影響。",
+    "codex_compression_min": "Codex 壓縮最小位元組數",
+    "codex_compression_min_hint": "小於此大小的 Codex 請求內容不壓縮。",
+    "codex_websocket": "壓縮 Codex WebSocket",
+    "codex_websocket_hint": "雙方協商支援時啟用 permessage-deflate，可減少 WebSocket 頻寬。",
+    "claude_compression": "壓縮 Claude 請求",
+    "claude_compression_hint": "對符合條件的 Anthropic 請求內容使用 gzip。自訂閘道和不支援的用戶端不受影響。",
+    "claude_compression_min": "Claude 壓縮最小位元組數",
+    "claude_compression_min_hint": "小於此大小的 Claude 請求內容不壓縮。",
+    "claude_tool_search": "啟用 Claude 工具搜尋",
+    "claude_tool_search_hint": "為支援的 Claude 憑據和模型啟用原生工具搜尋轉換，用戶端行為與可用工具可能改變。",
+    "sections": {
+      "user": "使用者存取與計費",
+      "user_description": "註冊、登入工作階段和缺少用量時的扣費設定。",
+      "server": "HTTP 服務行為",
+      "server_description": "主要設定面板未提供的回應與停止選項。",
+      "codex": "Codex 相容性",
+      "codex_description": "Codex 上游的快取、壓縮和 WebSocket 設定。",
+      "claude": "Claude 相容性",
+      "claude_description": "Claude 上游的壓縮和工具搜尋設定。"
+    },
+    "conflict": "伺服器設定已變更，請重新讀取後再儲存。"
   }
 }

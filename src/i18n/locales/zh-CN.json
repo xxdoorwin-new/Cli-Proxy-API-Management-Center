@@ -130,7 +130,8 @@
     "plugins": "插件",
     "config_management": "配置面板",
     "logs": "日志",
-    "system_info": "系统信息"
+    "system_info": "系统信息",
+    "extended_config": "扩展配置"
   },
   "nav_groups": {
     "operate": "运行",
@@ -150,7 +151,8 @@
     "plugins": "安装、更新与配置",
     "logs": "请求追踪与排查",
     "config_management": "网关基础配置",
-    "system_info": "运行与诊断信息"
+    "system_info": "运行与诊断信息",
+    "extended_config": "扩展配置"
   },
   "dashboard": {
     "hero_verdict_good": "运行平稳",
@@ -2858,5 +2860,58 @@
       "assigned_to_other_user": "已分配给其他用户",
       "available": "可用"
     }
+  },
+  "extended_config": {
+    "title": "扩展配置",
+    "description": "编辑主配置面板尚未提供控件的设置。保存时会保留其他配置项和注释。",
+    "loading": "正在读取配置…",
+    "load_failed": "读取配置失败：{{message}}",
+    "save_success": "扩展配置已保存",
+    "save_failed": "保存配置失败：{{message}}",
+    "invalid_number": "请输入不小于零的整数。",
+    "invalid_duration": "请输入 1h、24h 或 7d 之类的时长。",
+    "unsaved": "有未保存的更改",
+    "saving": "保存中…",
+    "registration_enabled": "开放用户注册",
+    "registration_enabled_hint": "控制普通用户能否创建账户。关闭后不会删除已有用户。",
+    "session_ttl": "用户会话有效期",
+    "session_ttl_hint": "普通用户登录成功后，在再次登录前保持有效的时间。",
+    "missing_usage_credits": "缺少用量时的扣费额度",
+    "missing_usage_credits_hint": "缺少用量或模型定价时使用的扣费额度。数值越高，无法计量的请求扣费越多。",
+    "response_compression": "压缩响应",
+    "response_compression_hint": "客户端支持时协商 gzip 或 zstd 响应。可节省带宽，也会增加 CPU 使用。",
+    "response_compression_min": "压缩最小字节数",
+    "response_compression_min_hint": "小于此大小的非流式响应不压缩。",
+    "shutdown_timeout": "优雅停机秒数",
+    "shutdown_timeout_hint": "停机时等待正在处理的 HTTP 请求完成的秒数。零表示立即关闭。",
+    "codex_web_search": "缓存 Codex 网页搜索结果",
+    "codex_web_search_hint": "让相关 Codex 对话继续使用网页搜索结果，会占用内存并保留结果元数据。",
+    "codex_web_search_ttl": "网页搜索缓存有效期",
+    "codex_web_search_ttl_hint": "每条 Codex 网页搜索结果的保留时间。",
+    "codex_web_search_limit": "网页搜索缓存条数",
+    "codex_web_search_limit_hint": "每个会话最多保留的网页搜索结果条数。",
+    "codex_compression": "压缩 Codex 请求",
+    "codex_compression_hint": "对符合条件的 ChatGPT Codex OAuth 请求体使用 zstd。其他凭据不受影响。",
+    "codex_compression_min": "Codex 压缩最小字节数",
+    "codex_compression_min_hint": "小于此大小的 Codex 请求体不压缩。",
+    "codex_websocket": "压缩 Codex WebSocket",
+    "codex_websocket_hint": "双方协商支持时启用 permessage-deflate，可减少 WebSocket 带宽。",
+    "claude_compression": "压缩 Claude 请求",
+    "claude_compression_hint": "对符合条件的 Anthropic 请求体使用 gzip。自定义网关和不支持的客户端不受影响。",
+    "claude_compression_min": "Claude 压缩最小字节数",
+    "claude_compression_min_hint": "小于此大小的 Claude 请求体不压缩。",
+    "claude_tool_search": "启用 Claude 工具搜索",
+    "claude_tool_search_hint": "为支持的 Claude 凭据和模型启用原生工具搜索转换，客户端行为和可用工具可能变化。",
+    "sections": {
+      "user": "用户访问与计费",
+      "user_description": "注册、登录会话和缺少用量时的扣费设置。",
+      "server": "HTTP 服务行为",
+      "server_description": "主配置面板未提供的响应和停机选项。",
+      "codex": "Codex 兼容性",
+      "codex_description": "Codex 上游的缓存、压缩和 WebSocket 设置。",
+      "claude": "Claude 兼容性",
+      "claude_description": "Claude 上游的压缩和工具搜索设置。"
+    },
+    "conflict": "服务器配置已变化，请重新读取后再保存。"
   }
 }
