@@ -49,6 +49,7 @@
   color: var(--text-muted, #756e67);
   font-size: 0.78rem;
 }
+.periodShortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; width: 100%; color: var(--text-muted, #756e67); font-size: 0.78rem; }
 
 .filters input,
 .filters select,
@@ -129,6 +130,14 @@
 .chartLegend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; color: var(--text-muted, #756e67); font-size: 0.8rem; }
 .legendItem { display: inline-flex; align-items: center; gap: 6px; }
 .legendSwatch { width: 9px; height: 9px; border-radius: 50%; }
+.pieLayout { display: grid; grid-template-columns: minmax(420px, 1.35fr) minmax(260px, 0.65fr); gap: 18px; align-items: center; }
+.pieCanvas { min-width: 0; min-height: 430px; overflow: visible; }
+.pieDetails { display: grid; gap: 10px; max-height: 360px; overflow: auto; font-variant-numeric: tabular-nums; padding: 12px 4px 12px 12px; border-left: 1px solid var(--border, #e1ddd7); }
+.pieDetail { display: grid; grid-template-columns: 10px minmax(0, 1fr) 5em 7em; gap: 8px; align-items: center; font-size: 0.85rem; }
+.pieDetail span { overflow-wrap: anywhere; }
+.pieDetail strong, .pieDetail span:last-child { text-align: right; }
+@media (max-width: 900px) { .pieLayout { grid-template-columns: minmax(360px, 1fr) minmax(230px, 0.7fr); } }
+@media (max-width: 760px) { .pieLayout { grid-template-columns: 1fr; } .pieDetails { border-left: 0; border-top: 1px solid var(--border, #e1ddd7); padding: 14px 0 0; } }
 .chartFallback { margin-top: 8px; overflow-x: auto; }
 .chartFallback table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .chartFallback th, .chartFallback td { padding: 7px 9px; border-bottom: 1px solid var(--border, #e1ddd7); text-align: left; }

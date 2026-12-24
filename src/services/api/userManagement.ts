@@ -141,9 +141,25 @@ export interface TrafficStatistics {
   ranking?: TrafficUserRanking[];
   daily: TrafficDailyPoint[];
   series: TrafficSeries[];
+  model_tokens?: Record<string, number>;
   providers: string[];
   models: string[];
   has_estimated_total: boolean;
+  recent_requests: TrafficRequest[];
+}
+
+export interface TrafficRequest {
+  id: string;
+  username: string;
+  display_name?: string;
+  provider: string;
+  model: string;
+  model_alias?: string;
+  total_tokens: number;
+  credit_cost: number;
+  status: string;
+  latency_millis: number;
+  created_at: string;
 }
 
 export interface TrafficStatisticsParams {

@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/Button';
 import {
   userAdminApi,
@@ -11,10 +11,48 @@ import {
   type TrafficStatistics,
   type TrafficUserRanking,
 } from '@/services/api';
-import { formatTokenCount } from '@/utils/format';
 import styles from './TrafficStatisticsPage.module.scss';
 
-const SERIES_COLORS = ['#2563eb', '#0f766e', '#c2410c', '#7c3aed', '#be123c', '#64748b'];
+const SERIES_COLORS = [
+  '#2563eb', '#0f766e', '#c2410c', '#7c3aed', '#be123c', '#64748b',
+  '#0891b2', '#65a30d', '#ea580c', '#9333ea', '#db2777', '#475569',
+  '#0284c7', '#15803d', '#b45309', '#6d28d9', '#9f1239', '#334155',
+  '#14b8a6', '#84cc16', '#f97316', '#a855f7', '#e11d48', '#1e293b',
+];
+
+function seriesColor(index: number): string {
+  return SERIES_COLORS[index] ?? 'hsl(' + ((index * 137.508) % 360) + ' 68% 46%)';
+}
+
+function formatTrafficTokens(value: number): string {
+  const millions = (Number.isFinite(value) ? value : 0) / 1_000_000;
+  return `${millions.toLocaleString(undefined, { maximumFractionDigits: Math.abs(value) < 10000 ? 6 : 3 })} M`;
+}
+
+function renderModelPieLabel(props: any) {
+  const { cx, cy, midAngle, outerRadius, percent, payload } = props;
+  const radians = Math.PI / 180;
+  const isSmall = Number(percent) < 0.08;
+  const side = payload?.labelSide === 'left' ? 'left' : 'right';
+  const radius = Number(outerRadius);
+  const angle = -Number(midAngle) * radians;
+  const edgeX = Number(cx) + radius * Math.cos(angle);
+  const edgeY = Number(cy) + radius * Math.sin(angle);
+  const labelY = Number(payload?.labelY ?? edgeY);
+  const labelX = Number(cx) + (side === 'left' ? -radius * 1.62 : radius * 1.62);
+  const elbowX = Number(cx) + (side === 'left' ? -radius * 1.18 : radius * 1.18);
+  const name = String(payload?.name ?? '');
+  const usage = formatTrafficTokens(Number(payload?.value ?? 0));
+  const percentage = Number(percent) < 0.0001 ? '<0.01%' : `${(Number(percent || 0) * 100).toFixed(1)}%`;
+  if (!isSmall) {
+    const labelRadius = radius * 0.58;
+    const x = Number(cx) + labelRadius * Math.cos(angle);
+    const y = Number(cy) + labelRadius * Math.sin(angle);
+    return <g pointerEvents="none"><text x={x} y={y - 11} textAnchor="middle" fill="#f8fafc" fontSize={11} fontWeight={650}><tspan x={x} dy="0">{name}</tspan><tspan x={x} dy="14">{usage}</tspan><tspan x={x} dy="14">{percentage}</tspan></text></g>;
+  }
+  const textAnchor = side === 'left' ? 'end' : 'start';
+  return <g pointerEvents="none"><polyline points={`${edgeX},${edgeY} ${elbowX},${labelY} ${labelX + (side === 'left' ? -7 : 7)},${labelY}`} fill="none" stroke="var(--text-muted, #64748b)" strokeWidth={1.15} strokeLinecap="round" strokeLinejoin="round" /><text x={labelX} y={labelY - 10} textAnchor={textAnchor} fill="var(--text-primary, #334155)" fontSize={11} fontWeight={600}><tspan x={labelX} dy="0">{name}</tspan><tspan x={labelX} dy="14">{usage} · {percentage}</tspan></text></g>;
+}
 
 type ChartMode = 'day' | 'week' | 'month';
 
@@ -43,7 +81,7 @@ function metricValue(point: { total_tokens: number; total_credits: number; reque
 }
 
 function formatMetric(value: number, metric: TrafficMetric): string {
-  return metric === 'tokens' ? formatTokenCount(value) : formatCredits(value);
+  return metric === 'tokens' ? formatTrafficTokens(value) : formatCredits(value);
 }
 
 function localDateLabel(value: string): string {
@@ -65,6 +103,19 @@ function pad2(value: number): string {
 
 function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function currentPeriod(kind: 'year' | 'month' | 'week' | 'day'): { from: string; to: string } {
+  const now = new Date();
+  const today = toDateKey(now);
+  if (kind === 'day') return { from: today, to: today };
+  if (kind === 'week') {
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    return { from: toDateKey(monday), to: today };
+  }
+  if (kind === 'month') return { from: toDateKey(new Date(now.getFullYear(), now.getMonth(), 1)), to: today };
+  return { from: toDateKey(new Date(now.getFullYear(), 0, 1)), to: today };
 }
 
 function parseDateKey(value: string): Date {
@@ -141,7 +192,7 @@ function TrendChart({ data, metric, t }: { data: TrafficStatistics; metric: Traf
       <div className={styles.chartLegend} aria-label={t('trafficStatistics.chartLegend')}>
         {data.series.map((series, index) => (
           <span className={styles.legendItem} key={series.key}>
-            <span className={styles.legendSwatch} style={{ backgroundColor: SERIES_COLORS[index % SERIES_COLORS.length] }} />
+            <span className={styles.legendSwatch} style={{ backgroundColor: seriesColor(index) }} />
             {series.other ? t('trafficStatistics.other') : `${series.provider}${series.model ? ` / ${series.model}` : ''}`}
           </span>
         ))}
@@ -170,7 +221,7 @@ function TrendChart({ data, metric, t }: { data: TrafficStatistics; metric: Traf
               }}
             />
             {data.series.map((series, index) => (
-              <Bar key={series.key} dataKey={series.key} stackId="traffic" fill={SERIES_COLORS[index % SERIES_COLORS.length]} />
+              <Bar key={series.key} dataKey={series.key} stackId="traffic" fill={seriesColor(index)} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -239,7 +290,7 @@ function RankingChart({ data, t }: { data: TrafficUserRanking[]; t: (key: string
       <div className={styles.chartLegend} aria-label={t('trafficStatistics.chartLegend')}>
         {seriesKeys.map((series, index) => (
           <span className={styles.legendItem} key={series.key}>
-            <span className={styles.legendSwatch} style={{ backgroundColor: SERIES_COLORS[index % SERIES_COLORS.length] }} />
+            <span className={styles.legendSwatch} style={{ backgroundColor: seriesColor(index) }} />
             {rankingSeriesLabel(series, t)}
           </span>
         ))}
@@ -250,7 +301,7 @@ function RankingChart({ data, t }: { data: TrafficUserRanking[]; t: (key: string
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border, #e1ddd7)" horizontal={false} />
             <XAxis
               type="number"
-              tickFormatter={(value: number) => formatTokenCount(value)}
+              tickFormatter={(value: number) => formatTrafficTokens(value)}
               tick={{ fontSize: 10, fill: 'var(--text-muted, #756e67)' }}
             />
             <YAxis type="category" dataKey="label" width={140} tick={{ fontSize: 11, fill: 'var(--text-primary, #24211e)' }} />
@@ -259,11 +310,11 @@ function RankingChart({ data, t }: { data: TrafficUserRanking[]; t: (key: string
                 const numeric = typeof value === 'number' ? value : Number(value ?? 0);
                 const key = String(name);
                 const series = seriesKeys.find((item) => item.key === key);
-                return [formatTokenCount(numeric), series ? rankingSeriesLabel(series, t) : key];
+                return [formatTrafficTokens(numeric), series ? rankingSeriesLabel(series, t) : key];
               }}
             />
             {seriesKeys.map((series, index) => (
-              <Bar key={series.key} dataKey={series.key} stackId="users" fill={SERIES_COLORS[index % SERIES_COLORS.length]} radius={[0, 2, 2, 0]} />
+              <Bar key={series.key} dataKey={series.key} stackId="users" fill={seriesColor(index)} radius={[0, 2, 2, 0]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -272,17 +323,78 @@ function RankingChart({ data, t }: { data: TrafficUserRanking[]; t: (key: string
   );
 }
 
+function ModelShareChart({ data, t }: { data: TrafficStatistics; t: (key: string) => string }) {
+  const total = data.summary.total_tokens;
+  if (total <= 0) return null;
+  const entries = Object.entries(data.model_tokens ?? {})
+    .filter(([, value]) => value > 0)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([model, value], index) => {
+      const percent = (value / total) * 100;
+      const share = percent < 0.01 ? '<0.01%' : percent.toFixed(2) + '%';
+      return { model, name: model || t('trafficStatistics.other'), value, share, fill: seriesColor(index) };
+    });
+  let angle = 90;
+  const positionedEntries = entries.map((entry) => {
+    const sweep = (entry.value / total) * 360;
+    const midAngle = angle - sweep / 2;
+    angle -= sweep;
+    const side = Math.cos((-midAngle * Math.PI) / 180) >= 0 ? 'right' : 'left';
+    return { ...entry, midAngle, labelSide: side };
+  });
+  const leftSmall = positionedEntries.filter((entry) => entry.labelSide === 'left' && entry.value / total < 0.08).sort((a, b) => Math.sin((-a.midAngle * Math.PI) / 180) - Math.sin((-b.midAngle * Math.PI) / 180));
+  const rightSmall = positionedEntries.filter((entry) => entry.labelSide === 'right' && entry.value / total < 0.08).sort((a, b) => Math.sin((-a.midAngle * Math.PI) / 180) - Math.sin((-b.midAngle * Math.PI) / 180));
+  const labelY = (index: number, count: number) => count <= 1 ? 200 : 34 + index * (332 / (count - 1));
+  const labeledEntries = positionedEntries.map((entry) => {
+    const list = entry.labelSide === 'left' ? leftSmall : rightSmall;
+    return { ...entry, labelY: labelY(Math.max(0, list.indexOf(entry)), list.length) };
+  });
+  if (!entries.length) return null;
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHeader}>
+        <div>
+          <h2>{t('trafficStatistics.modelShareTitle')}</h2>
+          <span>{t('trafficStatistics.modelShareHint')}</span>
+        </div>
+      </div>
+      <div className={styles.pieLayout}>
+        <div className={styles.pieCanvas} role="img" aria-label={t('trafficStatistics.modelShareTitle')}>
+          <ResponsiveContainer width="100%" height={400}>
+            <PieChart>
+              <Pie data={labeledEntries} dataKey="value" nameKey="name" startAngle={90} endAngle={-270}
+                outerRadius="70%" stroke="var(--border, #cbd5e1)" labelLine={false} label={renderModelPieLabel} />
+              <Tooltip formatter={(value, name, item) => [formatTrafficTokens(Number(value)) + ' · ' + item.payload.share, name]} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={styles.pieDetails}>
+          {entries.map((entry) => (
+            <div className={styles.pieDetail} key={entry.model}>
+              <span className={styles.legendSwatch} style={{ backgroundColor: entry.fill }} />
+              <span>{entry.name}</span>
+              <strong>{entry.share}</strong>
+              <span>{formatTrafficTokens(entry.value)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function TrafficStatisticsPage() {
   const { t } = useTranslation();
   const authMode = useAuthStore((state) => state.authMode);
   const currentUser = useAuthStore((state) => state.user);
   const isAdministrator = authMode !== 'user' || currentUser?.role === 'admin';
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(() => currentPeriod('month').from);
+  const [to, setTo] = useState(() => currentPeriod('month').to);
   const [provider, setProvider] = useState('');
   const [model, setModel] = useState('');
   const [status, setStatus] = useState('');
   const [groupBy, setGroupBy] = useState<'provider' | 'model'>('model');
+  const [periodKind, setPeriodKind] = useState<'year' | 'month' | 'week' | 'day'>('month');
   const [metric, setMetric] = useState<TrafficMetric>('tokens');
   const [data, setData] = useState<TrafficStatistics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -299,6 +411,8 @@ export function TrafficStatisticsPage() {
   const [rankingData, setRankingData] = useState<TrafficStatistics | null>(null);
   const [rankingLoading, setRankingLoading] = useState(true);
   const [rankingError, setRankingError] = useState('');
+  const [rankingFrom, setRankingFrom] = useState(() => currentPeriod('month').from);
+  const [rankingTo, setRankingTo] = useState(() => currentPeriod('month').to);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -351,6 +465,11 @@ export function TrafficStatisticsPage() {
 
   const rankingRange = useMemo(() => chartRangeFor(rankingMode, rankingAnchor), [rankingMode, rankingAnchor]);
 
+  useEffect(() => {
+    setRankingFrom(rankingRange.from);
+    setRankingTo(rankingRange.to);
+  }, [rankingRange.from, rankingRange.to]);
+
   const loadRanking = useCallback(async () => {
     if (!isAdministrator) {
       setRankingData(null);
@@ -361,8 +480,8 @@ export function TrafficStatisticsPage() {
     setRankingError('');
     try {
       const params = {
-        from: rankingRange.from,
-        to: rankingRange.to,
+        from: rankingFrom,
+        to: rankingTo,
         granularity: 'day' as const,
         provider: provider || undefined,
         model: model || undefined,
@@ -378,7 +497,7 @@ export function TrafficStatisticsPage() {
     } finally {
       setRankingLoading(false);
     }
-  }, [rankingRange, provider, model, status, groupBy, isAdministrator, t]);
+  }, [rankingFrom, rankingTo, provider, model, status, groupBy, isAdministrator, t]);
 
   useEffect(() => { void loadRanking(); }, [loadRanking]);
 
@@ -396,6 +515,14 @@ export function TrafficStatisticsPage() {
       </div>
 
       <section className={styles.filters} aria-label={t('trafficStatistics.filters')}>
+        <div className={styles.periodShortcuts}>
+          <span>{t('trafficStatistics.periodShortcut')}</span>
+          {(['year', 'month', 'week', 'day'] as const).map((kind) => (
+            <Button key={kind} variant={periodKind === kind ? 'primary' : 'secondary'} size="sm" onClick={() => { const range = currentPeriod(kind); setPeriodKind(kind); setFrom(range.from); setTo(range.to); }}>
+              {t(`trafficStatistics.period${kind[0].toUpperCase()}${kind.slice(1)}`)}
+            </Button>
+          ))}
+        </div>
         <label><span>{t('trafficStatistics.from')}</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
         <label><span>{t('trafficStatistics.to')}</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
         <label><span>{t('trafficStatistics.provider')}</span><select value={provider} onChange={(event) => { setProvider(event.target.value); setModel(''); }}><option value="">{t('trafficStatistics.allProviders')}</option>{(data?.providers ?? []).map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
@@ -413,12 +540,14 @@ export function TrafficStatisticsPage() {
       {data ? (
         <>
           <section className={styles.summaryGrid} aria-label={t('trafficStatistics.summary')}>
-            <div className={styles.summaryItem}><span>{t('trafficStatistics.totalTokens')}</span><strong>{formatTokenCount(data.summary.total_tokens)}</strong></div>
+            <div className={styles.summaryItem}><span>{t('trafficStatistics.totalTokens')}</span><strong>{formatTrafficTokens(data.summary.total_tokens)}</strong></div>
             <div className={styles.summaryItem}><span>{t('trafficStatistics.totalCredits')}</span><strong>{formatCredits(data.summary.total_credits)}</strong></div>
             <div className={styles.summaryItem}><span>{t('trafficStatistics.requests')}</span><strong>{formatCredits(data.summary.requests)}</strong></div>
             <div className={styles.summaryItem}><span>{t('trafficStatistics.activeUsers')}</span><strong>{formatCredits(data.summary.active_users)}</strong></div>
             <div className={styles.summaryItem}><span>{t('trafficStatistics.failedRequests')}</span><strong>{formatCredits(data.summary.failed_requests)}</strong></div>
           </section>
+
+          <ModelShareChart data={data} t={t} />
 
           {isAdministrator ? (
             <section className={styles.section}>
@@ -428,6 +557,8 @@ export function TrafficStatisticsPage() {
                   <span>{t('trafficStatistics.rankingHint')}</span>
                 </div>
                 <div className={styles.trendControls}>
+                  <label className={styles.metricControl}><span>{t('trafficStatistics.from')}</span><input type="date" value={rankingFrom} onChange={(event) => setRankingFrom(event.target.value)} /></label>
+                  <label className={styles.metricControl}><span>{t('trafficStatistics.to')}</span><input type="date" value={rankingTo} onChange={(event) => setRankingTo(event.target.value)} /></label>
                   <label className={styles.metricControl}>
                     <span>{t('trafficStatistics.chartMode')}</span>
                     <select value={rankingMode} onChange={(event) => setRankingMode(event.target.value as ChartMode)}>
@@ -466,7 +597,7 @@ export function TrafficStatisticsPage() {
                           <tr key={item.user_id}>
                             <td>{index + 1}</td>
                             <td><strong>{item.display_name || item.username}</strong><small>{item.username}</small></td>
-                            <td>{formatTokenCount(item.total_tokens)}</td>
+                            <td>{formatTrafficTokens(item.total_tokens)}</td>
                             <td>{formatCredits(item.total_credits)}</td>
                             <td>{formatCredits(item.requests)}</td>
                           </tr>
@@ -523,6 +654,14 @@ export function TrafficStatisticsPage() {
             ) : trendData ? (
               <div className={styles.state}>{t('trafficStatistics.noSeries')}</div>
             ) : null}
+          </section>
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}><div><h2>{t('trafficStatistics.recentRequestsTitle')}</h2><span>{t('trafficStatistics.recentRequestsHint')}</span></div></div>
+            {data.recent_requests?.length ? (
+              <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{t('trafficStatistics.requestTime')}</th><th>{t('trafficStatistics.user')}</th><th>{t('trafficStatistics.model')}</th><th>{t('trafficStatistics.totalTokens')}</th><th>{t('trafficStatistics.totalCredits')}</th><th>{t('trafficStatistics.status')}</th><th>{t('trafficStatistics.latency')}</th></tr></thead><tbody>
+                {data.recent_requests.map((row) => <tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td><strong>{row.display_name || row.username}</strong><small>{row.username}</small></td><td>{row.model_alias || row.model}</td><td>{formatTrafficTokens(row.total_tokens)}</td><td>{formatCredits(row.credit_cost)}</td><td>{row.status}</td><td>{row.latency_millis} ms</td></tr>)}
+              </tbody></table></div>
+            ) : <div className={styles.state}>{t('trafficStatistics.empty')}</div>}
           </section>
         </>
       ) : null}
