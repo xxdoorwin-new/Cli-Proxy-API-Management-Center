@@ -53,6 +53,12 @@ export interface QuotaSummary {
   remaining_credits: number;
   period_start: string;
   period_end: string;
+  billing_cost?: BillingCost;
+}
+
+export interface BillingCost {
+  usd: number | null;
+  unpriced_requests: number;
 }
 
 export interface UsageLedgerRow {
@@ -216,7 +222,8 @@ export const userSessionApi = {
   login: (identity: string, password: string) =>
     apiClient.postRoot<{ session: UserSession }>('/v0/user/login', { identity, password }),
 
-  session: () => apiClient.get<{ session: UserSession }>('/v0/user/session'),
+  session: (signal?: AbortSignal) =>
+    apiClient.get<{ session: UserSession }>('/v0/user/session', { signal }),
 
   logout: () => apiClient.post<{ status: string }>('/v0/user/logout'),
 
@@ -319,8 +326,10 @@ export const userAdminApi = {
   unbindUserKey: (userID: string, keyID: string) =>
     apiClient.delete<{ api_key: UserAPIKey }>(`/v0/management/users/${userID}/api-keys/${keyID}`),
 
-  getUserQuotaSummary: (userID: string) =>
-    apiClient.get<{ quota: QuotaSummary }>(`/v0/management/users/${userID}/quota-summary`),
+  getUserQuotaSummary: (userID: string, signal?: AbortSignal) =>
+    apiClient.get<{ quota: QuotaSummary }>(`/users/${encodeURIComponent(userID)}/quota-summary`, {
+      signal,
+    }),
 
   getUserUsage: (userID: string, limit = 20, offset = 0) =>
     apiClient.get<{ usage: UsageSummary }>(

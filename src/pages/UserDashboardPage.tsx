@@ -4,6 +4,7 @@ import { userSessionApi, type ModelPolicy, type QuotaSummary, type UsageSummary,
 import { copyToClipboard } from '@/utils/clipboard';
 import { formatTokenCount } from '@/utils/format';
 import { PaginationControls } from '@/components/common/PaginationControls';
+import { BillingCostValue } from './BillingCostValue';
 import styles from './UserDashboardPage.module.scss';
 
 const USAGE_PAGE_SIZE = 20;
@@ -43,7 +44,7 @@ export function UserDashboardPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : t('userDashboard.failedLoad'));
     }
-  }, []);
+  }, [t]);
 
   const loadUsage = useCallback(async (page: number) => {
     try {
@@ -52,7 +53,7 @@ export function UserDashboardPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : t('userDashboard.failedLoad'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -107,7 +108,7 @@ export function UserDashboardPage() {
 
       {error ? <div className={styles.error}>{error}</div> : null}
 
-      <div className={styles.grid}>
+      <div className={`${styles.grid} ${styles.dashboardGrid}`}>
         <section className={styles.panel}>
           <div className={styles.label}>{t('userDashboard.usedCredits')}</div>
           <div className={styles.value}>{quota?.used_credits ?? '-'}</div>
@@ -117,6 +118,10 @@ export function UserDashboardPage() {
           <div className={styles.label}>{t('userDashboard.remainingCredits')}</div>
           <div className={styles.value}>{quota?.remaining_credits ?? '-'}</div>
           <div className={styles.muted}>{quota?.period || t('userDashboard.period')}</div>
+        </section>
+        <section className={styles.panel}>
+          <div className={styles.label}>{t('userManagement.billingPeriodUSD')}</div>
+          <BillingCostValue cost={quota?.billing_cost} prominent />
         </section>
         <section className={styles.panel}>
           <div className={styles.label}>{t('userDashboard.apiKeys')}</div>

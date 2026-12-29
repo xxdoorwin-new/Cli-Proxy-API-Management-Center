@@ -22,6 +22,7 @@ import {
 } from '@/features/plugins/providerLogos';
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
+import { apiClient } from '@/services/api/client';
 import { userSessionApi } from '@/services/api/userManagement';
 import {
   IconSidebarAuthFiles,
@@ -328,6 +329,7 @@ export function MainLayout() {
   const currentUser = useAuthStore((state) => state.user);
   const canManage = authMode === 'management' || (authMode === 'user' && currentUser?.role === 'admin');
   const userCanViewQuota = useAuthStore((state) => state.userCanViewQuota);
+  const setUserCanViewQuota = useAuthStore((state) => state.setUserCanViewQuota);
 
   const handleLogout = useCallback(async () => {
     // A user session carries the principal even if authMode was lost during a
@@ -653,6 +655,35 @@ export function MainLayout() {
 
   const userOnly = authMode === 'user' && currentUser?.role !== 'admin';
 
+  useEffect(() => {
+    if (!userOnly) return;
+    const revision = apiClient.getConnectionRevision();
+    let request: AbortController | undefined;
+    const refreshQuotaVisibility = async () => {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const { session } = await userSessionApi.session(controller.signal);
+        if (
+          !controller.signal.aborted &&
+          revision === apiClient.getConnectionRevision() &&
+          typeof session.can_view_upstream_quota === 'boolean'
+        ) {
+          setUserCanViewQuota(session.can_view_upstream_quota);
+        }
+      } catch {
+        // The quota endpoints still enforce access if the session check fails.
+      }
+    };
+    void refreshQuotaVisibility();
+    window.addEventListener('focus', refreshQuotaVisibility);
+    return () => {
+      request?.abort();
+      window.removeEventListener('focus', refreshQuotaVisibility);
+    };
+  }, [currentUser?.id, location.pathname, setUserCanViewQuota, userOnly]);
+
   const navGroups: SidebarNavGroup[] = userOnly
     ? [
         {
@@ -673,14 +704,14 @@ export function MainLayout() {
                     metaKey: 'nav_meta.quota_management',
                     icon: sidebarIcons.quota,
                   },
-                  {
-                    path: '/traffic-statistics',
-                    labelKey: 'trafficStatistics.title',
-                    metaKey: 'trafficStatistics.description',
-                    icon: sidebarIcons.quota,
-                  },
                 ]
               : []),
+            {
+              path: '/traffic-statistics',
+              labelKey: 'trafficStatistics.title',
+              metaKey: 'trafficStatistics.description',
+              icon: sidebarIcons.quota,
+            },
           ],
         },
       ]

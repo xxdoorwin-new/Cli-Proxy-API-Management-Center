@@ -17,6 +17,7 @@ import { useAuthStore, useNotificationStore } from '@/stores';
 import type { ApiError, UserPrincipal } from '@/types';
 import { formatTokenCount } from '@/utils/format';
 import { PaginationControls } from '@/components/common/PaginationControls';
+import { BillingCostValue } from './BillingCostValue';
 import styles from './UserDashboardPage.module.scss';
 
 const RECENT_USAGE_PAGE_SIZE = 20;
@@ -69,6 +70,7 @@ export function UserManagementPage() {
   const [disabledModels, setDisabledModels] = useState('');
   const [quota, setQuota] = useState('0');
   const [quotaSummary, setQuotaSummary] = useState<QuotaSummary | null>(null);
+  const [quotaSummaryRevision, setQuotaSummaryRevision] = useState(0);
   const [recentUsage, setRecentUsage] = useState<UsageLedgerRow[]>([]);
   const [recentUsageTotal, setRecentUsageTotal] = useState(0);
   const [recentUsagePage, setRecentUsagePage] = useState(1);
@@ -241,6 +243,7 @@ export function UserManagementPage() {
   }, []);
 
   const loadUserDetail = async (user: UserPrincipal) => {
+    if (selectedUser?.id === user.id) setQuotaSummaryRevision((revision) => revision + 1);
     setSelectedUser(user);
     setSelectedUserRole(user.role === 'admin' ? 'admin' : 'user');
     setRecentUsagePage(1);
@@ -275,13 +278,25 @@ export function UserManagementPage() {
       } else {
         setQuota('0');
       }
-      // Load quota summary (used / remaining); recent usage is fetched by the effect below
-      const quotaSummaryRes = await userAdminApi.getUserQuotaSummary(user.id).catch(() => null);
-      setQuotaSummary(quotaSummaryRes?.quota ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load user detail');
     }
   };
+
+  const selectedUserID = selectedUser?.id;
+  useEffect(() => {
+    if (!selectedUserID) return;
+    const controller = new AbortController();
+    void userAdminApi.getUserQuotaSummary(selectedUserID, controller.signal).then(
+      ({ quota }) => {
+        if (!controller.signal.aborted) setQuotaSummary(quota);
+      },
+      () => {
+        if (!controller.signal.aborted) setQuotaSummary(null);
+      }
+    );
+    return () => controller.abort();
+  }, [selectedUserID, quotaSummaryRevision]);
 
   useEffect(() => {
     if (!selectedUser) {
@@ -345,6 +360,7 @@ export function UserManagementPage() {
       period: 'monthly',
       limit_credits: Number(quota) || 0,
     });
+    setQuotaSummaryRevision((revision) => revision + 1);
   };
 
   const saveUserRole = async () => {
@@ -364,6 +380,7 @@ export function UserManagementPage() {
       image_credits: Number(prImage) || 0,
       request_credits: Number(prRequest) || 0,
     });
+    setQuotaSummaryRevision((revision) => revision + 1);
     setPrModel('');
     setPrInput('0');
     setPrOutput('0');
@@ -377,6 +394,7 @@ export function UserManagementPage() {
 
   const deletePricingRule = async (model: string) => {
     await userAdminApi.deletePricingRule(model);
+    setQuotaSummaryRevision((revision) => revision + 1);
     const prRes = await userAdminApi.listPricingRules();
     setPricingRules(prRes.pricing_rules ?? []);
   };
@@ -827,7 +845,7 @@ export function UserManagementPage() {
             </div>
           </div>
 
-          {quotaSummary ? (
+          {quotaSummary && quotaSummary.user_id === selectedUser.id ? (
             <div className={styles.panel}>
               <div className={styles.label}>
                 {t('userManagement.quotaUsage')}{' '}
@@ -839,6 +857,7 @@ export function UserManagementPage() {
                     <th>{t('userManagement.quotaLimit')}</th>
                     <th>{t('userManagement.quotaUsed')}</th>
                     <th>{t('userManagement.quotaRemaining')}</th>
+                    <th>{t('userManagement.billingPeriodUSD')}</th>
                     <th>{t('userManagement.quotaPeriod')}</th>
                   </tr>
                 </thead>
@@ -852,6 +871,9 @@ export function UserManagementPage() {
                     <td>{quotaSummary.used_credits}</td>
                     <td>
                       {quotaSummary.limit_credits === 0 ? '∞' : quotaSummary.remaining_credits}
+                    </td>
+                    <td>
+                      <BillingCostValue cost={quotaSummary.billing_cost} />
                     </td>
                     <td>
                       {new Date(quotaSummary.period_start).toLocaleDateString()} –{' '}

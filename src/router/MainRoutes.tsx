@@ -20,13 +20,13 @@ import { TrafficStatisticsPage } from '@/pages/TrafficStatisticsPage';
 import { UserDashboardPage } from '@/pages/UserDashboardPage';
 import { useAuthStore } from '@/stores';
 
-const createUserRoutes = () => [
+const createUserRoutes = (canViewQuota: boolean) => [
   { path: '/', element: <UserDashboardPage /> },
   { path: '/dashboard', element: <UserDashboardPage /> },
   { path: '/user-dashboard', element: <UserDashboardPage /> },
   // Ordinary users view the provider-level total quota page. The page itself
   // keeps quota actions read-only for user sessions.
-  { path: '/quota', element: <QuotaPage /> },
+  ...(canViewQuota ? [{ path: '/quota', element: <QuotaPage /> }] : []),
   { path: '/traffic-statistics', element: <TrafficStatisticsPage /> },
   { path: '*', element: <Navigate to="/user-dashboard" replace /> },
 ];
@@ -72,10 +72,11 @@ export const MainRoutes = memo(function MainRoutes({ location }: { location?: Lo
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
   const authMode = useAuthStore((state) => state.authMode);
   const currentUser = useAuthStore((state) => state.user);
+  const canViewQuota = useAuthStore((state) => state.userCanViewQuota !== false);
   const userOnly = authMode === 'user' && currentUser?.role !== 'admin';
   const routes = useMemo(
-    () => (userOnly ? createUserRoutes() : createMainRoutes(supportsPlugin)),
-    [supportsPlugin, userOnly]
+    () => (userOnly ? createUserRoutes(canViewQuota) : createMainRoutes(supportsPlugin)),
+    [canViewQuota, supportsPlugin, userOnly]
   );
   return useRoutes(routes, location);
 });

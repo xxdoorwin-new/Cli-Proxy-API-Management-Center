@@ -36,6 +36,12 @@
   }
 }
 
+.dashboardGrid {
+  @media (min-width: $breakpoint-tablet) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .panel {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);

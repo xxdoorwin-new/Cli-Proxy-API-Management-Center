@@ -189,7 +189,16 @@ export const useAuthStore = create<AuthStoreState>()(
         const token = response.session.token || '';
         if (!token) throw new Error('登录响应缺少会话令牌');
         apiClient.setConfig({ apiBase, managementKey: token }, { newSession: true });
-        set({ isAuthenticated: true, apiBase, managementKey: token, rememberPassword, user: response.session.user, authMode: 'user', userCanViewQuota: null, connectionStatus: 'connected' });
+        set({
+          isAuthenticated: true,
+          apiBase,
+          managementKey: token,
+          rememberPassword,
+          user: response.session.user,
+          authMode: 'user',
+          userCanViewQuota: response.session.can_view_upstream_quota ?? null,
+          connectionStatus: 'connected',
+        });
         if (rememberPassword) optionalLocalStorage.setItem('isLoggedIn', 'true');
       },
 

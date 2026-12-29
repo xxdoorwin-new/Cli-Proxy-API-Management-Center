@@ -11,6 +11,7 @@ import styles from './ConfigPage.module.scss';
 
 type Values = {
   registrationEnabled: boolean;
+  allowUserViewTotalRemaining: boolean;
   sessionTtl: string;
   missingUsageCredits: string;
   responseCompressionEnabled: boolean;
@@ -28,6 +29,7 @@ type Values = {
 
 const initialValues: Values = {
   registrationEnabled: false,
+  allowUserViewTotalRemaining: true,
   sessionTtl: '24h',
   missingUsageCredits: '1',
   responseCompressionEnabled: true,
@@ -45,6 +47,7 @@ const initialValues: Values = {
 
 const paths = {
   registrationEnabled: ['user-management', 'registration', 'enabled'],
+  allowUserViewTotalRemaining: ['user-management', 'quota', 'allow-user-view-total-remaining'],
   sessionTtl: ['user-management', 'sessions', 'ttl'],
   missingUsageCredits: ['user-management', 'quota', 'missing-usage-credits'],
   responseCompressionEnabled: ['server', 'response-compression', 'enabled'],
@@ -136,7 +139,9 @@ export function ExtendedConfigPage() {
         for (const part of parts) parent = (parent[part] ??= {}) as Record<string, unknown>;
         parent[leaf] = numericFields.has(key) ? numericValue(String(values[key])) : values[key];
       });
-      await apiClient.patch('/config', patch);
+      await apiClient.patch('/config', patch, {
+        headers: latest.etag ? { 'If-Match': latest.etag } : undefined,
+      });
       const nextSnapshot = await configFileApi.fetchConfigYamlSnapshot();
       const nextValues = readValues(nextSnapshot.yaml);
       setSnapshot(nextSnapshot);
@@ -173,6 +178,12 @@ export function ExtendedConfigPage() {
           <SectionCard indexLabel="01" title={t('extended_config.sections.user')} description={t('extended_config.sections.user_description')} keepDescriptionVisible>
             <SettingList>
               {toggle('registrationEnabled', 'extended-registration', t('extended_config.registration_enabled'), t('extended_config.registration_enabled_hint'))}
+              {toggle(
+                'allowUserViewTotalRemaining',
+                'extended-upstream-quota-visibility',
+                t('userManagement.upstreamQuotaVisibilityLabel'),
+                t('userManagement.upstreamQuotaVisibilityDescription')
+              )}
               <SelectSetting {...field('extended-session-ttl', t('extended_config.session_ttl'), t('extended_config.session_ttl_hint'))} value={values.sessionTtl} options={['1h', '6h', '12h', '24h', '72h', '168h'].map((value) => ({ value, label: value }))} onChange={(value) => update('sessionTtl', value)} />
               {number('missingUsageCredits', 'extended-missing-credits', t('extended_config.missing_usage_credits'), t('extended_config.missing_usage_credits_hint'))}
             </SettingList>

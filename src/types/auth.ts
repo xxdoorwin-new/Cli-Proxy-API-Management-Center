@@ -29,6 +29,7 @@ export interface UserPrincipal {
 export interface UserSession {
   token?: string;
   expires_at?: string;
+  can_view_upstream_quota?: boolean;
   user: UserPrincipal;
 }
 
